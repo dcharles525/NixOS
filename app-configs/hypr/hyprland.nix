@@ -239,6 +239,15 @@ in
         match = { class = "^$", title = "^$", xwayland = true, fullscreen = false },
         no_focus = true,
       })
+
+      -- Mind's app window. Chromium ignores --class on Wayland, so match
+      -- the app id it derives from Mind's 127.0.0.1 URL instead.
+      -- Matches the Ghostty background-opacity; text fades with it.
+      hl.window_rule({
+        name    = "mind-translucent",
+        match   = { class = "^chrome-127\\.0\\.0\\.1__-Default$" },
+        opacity = "0.95 0.95",
+      })
     '';
   };
 }

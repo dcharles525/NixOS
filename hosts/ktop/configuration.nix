@@ -492,6 +492,7 @@ in
     gh
     azure-cli
     terraform
+    awscli2
 
     # Clipboard
     wl-clipboard

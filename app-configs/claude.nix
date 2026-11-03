@@ -6,10 +6,12 @@
   # unmanaged ~/.claude/settings.local.json, so this file staying read-only is
   # fine. The statusLine command feeds ~/.cache/claude-usage.json, which the
   # waybar custom/claude module reads (see scripts/claude-{statusline,usage}.sh).
-  # hooks: copied from llm-skills/adapters/claude/hooks.settings.json. Every
-  # event runs llm-skills/hooks/dispatch.py via the ~/.claude/llm-skills link
-  # that llm-skills/tools/sync writes, so rule edits are live without a
-  # rebuild. Only adding an event needs one. LLM_SKILLS_HOOKS=off disables all.
+  # hooks: copied from
+  # llm-skills/guardrails/adapters/claude/hooks.settings.json. Every event
+  # runs llm-skills/guardrails/hooks/dispatch.py via the ~/.claude/llm-skills
+  # link that llm-skills/interfaces/tools/sync writes, so rule edits are live
+  # without a rebuild. Only adding an event or moving the dispatcher needs
+  # one. LLM_SKILLS_HOOKS=off disables all.
   home.file.".claude/settings.json".text = ''
     {
       "env": {
@@ -29,7 +31,7 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "f=\"$HOME/.claude/llm-skills/hooks/dispatch.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" --harness claude --event SessionStart",
+                "command": "f=\"$HOME/.claude/llm-skills/guardrails/hooks/dispatch.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" --harness claude --event SessionStart",
                 "statusMessage": "Establishing session mode..."
               }
             ]
@@ -40,7 +42,7 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "f=\"$HOME/.claude/llm-skills/hooks/dispatch.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" --harness claude --event UserPromptSubmit",
+                "command": "f=\"$HOME/.claude/llm-skills/guardrails/hooks/dispatch.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" --harness claude --event UserPromptSubmit",
                 "statusMessage": "Checking skill routing..."
               }
             ]
@@ -51,7 +53,7 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "f=\"$HOME/.claude/llm-skills/hooks/dispatch.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" --harness claude --event PreToolUse"
+                "command": "f=\"$HOME/.claude/llm-skills/guardrails/hooks/dispatch.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" --harness claude --event PreToolUse"
               }
             ]
           }
@@ -61,7 +63,7 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "f=\"$HOME/.claude/llm-skills/hooks/dispatch.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" --harness claude --event PostToolUse"
+                "command": "f=\"$HOME/.claude/llm-skills/guardrails/hooks/dispatch.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" --harness claude --event PostToolUse"
               }
             ]
           }
@@ -71,7 +73,7 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "f=\"$HOME/.claude/llm-skills/hooks/dispatch.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" --harness claude --event Stop"
+                "command": "f=\"$HOME/.claude/llm-skills/guardrails/hooks/dispatch.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" --harness claude --event Stop"
               }
             ]
           }
@@ -81,7 +83,7 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "f=\"$HOME/.claude/llm-skills/hooks/dispatch.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" --harness claude --event PreCompact"
+                "command": "f=\"$HOME/.claude/llm-skills/guardrails/hooks/dispatch.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" --harness claude --event PreCompact"
               }
             ]
           }
@@ -91,7 +93,7 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "f=\"$HOME/.claude/llm-skills/hooks/dispatch.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" --harness claude --event SessionEnd",
+                "command": "f=\"$HOME/.claude/llm-skills/guardrails/hooks/dispatch.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" --harness claude --event SessionEnd",
                 "timeout": 5
               }
             ]
