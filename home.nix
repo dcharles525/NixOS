@@ -1,7 +1,7 @@
 { config, pkgs, ... }:
 
 let
-  # MGX palette, generated from llm-skills/design/tokens.css.
+  # MGX palette, generated from llm-skills/interfaces/design/tokens.css.
   mgx = (import ./app-configs/mgx.nix).dark;
 in
 {
@@ -233,7 +233,7 @@ in
   xdg.desktopEntries.mind = {
     name = "Mind";
     comment = "Card stack, open items and repo map";
-    exec = "/home/d/Documents/Project/LLM/llm-skills/tools/mind app";
+    exec = "/home/d/Documents/Project/LLM/llm-skills/interfaces/tools/mind app";
     icon = "${./assets/mind.png}";
     terminal = false;
     categories = [ "Utility" ];

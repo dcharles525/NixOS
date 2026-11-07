@@ -34,7 +34,7 @@ line=$(printf '%s' "$input" | jq -r '
 # when the repo is absent or the session has no state, so this file stays safe
 # on a machine without llm-skills.
 seg=""
-seg_sh="${LLM_SKILLS_DIR:-$HOME/.claude/llm-skills}/adapters/claude/statusline-segment.sh"
+seg_sh="${LLM_SKILLS_DIR:-$HOME/.claude/llm-skills}/guardrails/adapters/claude/statusline-segment.sh"
 [ -x "$seg_sh" ] && seg=$("$seg_sh" "$input" 2>/dev/null || true)
 
 if [ -n "$seg" ]; then

@@ -1,6 +1,6 @@
 { pkgs, specialArgs, ... }:
 let
-  # MGX palette, generated from llm-skills/design/tokens.css.
+  # MGX palette, generated from llm-skills/interfaces/design/tokens.css.
   mgx = (import ../mgx.nix).dark;
   background = builtins.path { path = ../../assets/background.jpg; name = "background.jpg"; };
   # nixpkgs hyprlock (v0.9.6) patched to survive TC1/Thunderbolt link-training
