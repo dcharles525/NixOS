@@ -1,6 +1,6 @@
 { config, pkgs, host, ... }:
 let
-  # MGX palette, generated from llm-skills/design/tokens.css.
+  # MGX palette, generated from llm-skills/interfaces/design/tokens.css.
   mgx = (import ./mgx.nix).dark;
 in
 {

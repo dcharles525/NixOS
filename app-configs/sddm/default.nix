@@ -4,7 +4,7 @@
 { sleep, user ? "d" }:
 { config, pkgs, ... }:
 let
-  # MGX palette, generated from llm-skills/design/tokens.css.
+  # MGX palette, generated from llm-skills/interfaces/design/tokens.css.
   mgx = (import ../mgx.nix).dark;
   themeConf = pkgs.writeText "theme.conf" ''
     [General]

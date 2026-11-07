@@ -342,9 +342,18 @@ in
   # App Configuration
   #
 
+  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [
+    "1password-gui"
+    "1password"
+  ];
   nixpkgs.config.permittedInsecurePackages = [
     "openssl-1.1.1w"
   ];
+  programs._1password.enable = true;
+  programs._1password-gui = {
+    enable = true;
+    polkitPolicyOwners = [ "d" ];
+  };
 
   environment.systemPackages = with pkgs; [
     # Developer Tools
