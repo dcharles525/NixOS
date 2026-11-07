@@ -32,6 +32,20 @@ interface Stats {
   diskTotal: number
   diskBusy: number   // 0-1, fraction of interval the root device was busy
   fans: Fan[]
+  drives: Drive[]
+}
+
+// One drive's SMART reading, from /run/disk-health/<dev>.json. A root
+// timer writes those files (modules/disk-health.nix); SMART needs root.
+interface Drive {
+  dev: string        // nvme0, sda
+  model: string
+  passed: boolean | null
+  temp: number       // °F, 0 if unknown
+  hours: number      // power-on hours
+  wear: number       // 0-1 NVMe percentage_used, -1 on ATA drives
+  detail: string
+  problems: string[] // empty when healthy; each one raises an alert
 }
 
 interface FanCh {
@@ -224,6 +238,85 @@ function readDisk() {
   return { diskUsed, diskTotal, diskBusy }
 }
 
+const HEALTH_DIR = "/run/disk-health"
+// NVMe percentage_used is the drive's own wear estimate; 100 is rated life.
+const WEAR_WARN = 0.8
+// ATA attributes that count bad sectors. Any nonzero raw value is a warning.
+const ATA_SECTORS: [number, string][] = [
+  [5, "reallocated"],
+  [197, "pending"],
+  [198, "uncorrectable"],
+]
+
+function parseDrive(dev: string, j: any): Drive {
+  const problems: string[] = []
+  const passed: boolean | null = j.smart_status?.passed ?? null
+  if (passed === false) problems.push("SMART self-assessment failed")
+
+  let wear = -1
+  let detail = ""
+  const n = j.nvme_smart_health_information_log
+  if (n) {
+    wear = (n.percentage_used ?? 0) / 100
+    if (n.critical_warning) {
+      problems.push(`critical warning 0x${n.critical_warning.toString(16)}`)
+    }
+    if (n.available_spare <= n.available_spare_threshold) {
+      problems.push(`spare down to ${n.available_spare}%`)
+    }
+    if (wear >= WEAR_WARN) problems.push(`${pct(wear)} of rated wear used`)
+    if (n.media_errors) problems.push(`${n.media_errors} media errors`)
+    // One NVMe data unit is 1000 sectors of 512 bytes.
+    const tb = (n.data_units_written ?? 0) * 512_000 / 1e12
+    detail = `spare ${n.available_spare}% · ${tb.toFixed(1)} TB written · ` +
+      `${n.unsafe_shutdowns ?? 0} unsafe shutdowns`
+  }
+
+  const table: any[] | undefined = j.ata_smart_attributes?.table
+  if (table) {
+    const raw = (id: number) =>
+      Number(table.find((a) => a.id === id)?.raw?.value ?? 0)
+    detail = ATA_SECTORS.map(([id, label]) => `${raw(id)} ${label}`)
+      .join(" · ") + " sectors"
+    for (const [id, label] of ATA_SECTORS) {
+      if (raw(id) > 0) problems.push(`${raw(id)} ${label} sectors`)
+    }
+  }
+
+  const c = j.temperature?.current
+  return {
+    dev,
+    model: String(j.model_name ?? dev).trim(),
+    passed,
+    temp: c ? toF(c) : 0,
+    hours: j.power_on_time?.hours ?? 0,
+    wear,
+    detail,
+    problems,
+  }
+}
+
+function readDrives(): Drive[] {
+  let files: string[] = []
+  try {
+    files = exec([
+      "sh",
+      "-c",
+      `ls ${HEALTH_DIR}/*.json 2>/dev/null || true`,
+    ]).split("\n").filter(Boolean)
+  } catch {
+    return []
+  }
+  return files.flatMap((f) => {
+    const dev = f.split("/").pop()!.replace(/\.json$/, "")
+    try {
+      return [parseDrive(dev, JSON.parse(readFile(f)))]
+    } catch {
+      return []
+    }
+  })
+}
+
 function sample(): Stats {
   return {
     cpu: readCpu(),
@@ -233,6 +326,7 @@ function sample(): Stats {
     gpu: readGpu(),
     ...readDisk(),
     fans: readFans(),
+    drives: readDrives(),
   }
 }
 
@@ -254,6 +348,26 @@ if (FANS.some((f) => f.writable)) {
     ]).catch(() => {})
   })
 }
+
+// Drive alerts run whether or not the popover is open. Each problem string
+// alerts once per session; a count in the string that grows alerts again.
+const alerted = new Set<string>()
+interval(10 * 60_000, () => {
+  for (const d of readDrives()) {
+    for (const p of d.problems) {
+      const key = `${d.dev}: ${p}`
+      if (alerted.has(key)) continue
+      alerted.add(key)
+      execAsync([
+        "notify-send",
+        "-u",
+        "critical",
+        `Drive ${d.dev} needs attention`,
+        `${d.model}: ${p}`,
+      ]).catch(() => {})
+    }
+  }
+})
 
 function gb(bytes: number): string {
   return `${(bytes / 1024 ** 3).toFixed(1)}G`
@@ -325,6 +439,55 @@ function FanRow({ fan }: { fan: FanCh }) {
           label={stats((s) => pct(me(s)?.duty ?? 0))}
         />
       </box>
+    </box>
+  )
+}
+
+function driveSummary(s: Stats): string {
+  if (!s.drives.length) return "no data"
+  const bad = s.drives.filter((d) => d.problems.length).length
+  return bad ? `${bad} need attention` : "healthy"
+}
+
+function driveLines(s: Stats): string {
+  if (!s.drives.length) {
+    return "no SMART readings yet: sudo systemctl start disk-health"
+  }
+  return s.drives.map((d) => {
+    const head = [
+      `${d.dev} · ${d.model}`,
+      d.temp ? `${d.temp}°F` : "",
+      `${d.hours.toLocaleString()} h`,
+      d.wear >= 0 ? `${pct(d.wear)} worn` : "",
+    ].filter(Boolean).join(" · ")
+    const issues = d.problems.map((p) => `! ${p}`)
+    return [head, d.detail, ...issues].filter(Boolean).join("\n")
+  }).join("\n\n")
+}
+
+function Drives() {
+  return (
+    <box
+      cssClasses={["sys-row"]}
+      orientation={Gtk.Orientation.VERTICAL}
+      spacing={4}
+    >
+      <box orientation={Gtk.Orientation.HORIZONTAL} spacing={8}>
+        <label cssClasses={["wifi-icon-inline"]} label="󰗮" />
+        <label
+          cssClasses={["sys-title"]}
+          label="Drive health"
+          xalign={0}
+          hexpand
+        />
+        <label cssClasses={["ep-pct"]} label={stats(driveSummary)} />
+      </box>
+      <label
+        cssClasses={["hint"]}
+        label={stats(driveLines)}
+        xalign={0}
+        wrap
+      />
     </box>
   )
 }
@@ -421,6 +584,8 @@ export default function System(monitor: Gdk.Monitor) {
           value={(s) => (s.diskTotal ? s.diskUsed / s.diskTotal : 0)}
           detail={(s) => `${gb(s.diskUsed)} / ${gb(s.diskTotal)} used · ${pct(s.diskBusy)} busy (${ROOT_DEV})`}
         />
+
+        <Drives />
 
         {FANS.length > 0 && <Fans />}
 

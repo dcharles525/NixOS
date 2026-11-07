@@ -41,6 +41,7 @@
         specialArgs = {inherit inputs;};
         modules = [
           ./hosts/desktop/configuration.nix
+          ./modules/disk-health.nix
           inputs.home-manager.nixosModules.default
           inputs.nix-flatpak.nixosModules.nix-flatpak
           latestPackagesOverlay
@@ -58,6 +59,7 @@
         specialArgs = {inherit inputs;};
         modules = [
           ./hosts/ktop/configuration.nix
+          ./modules/disk-health.nix
           inputs.home-manager.nixosModules.default
           latestPackagesOverlay
         ];

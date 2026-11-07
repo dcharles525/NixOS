@@ -326,6 +326,14 @@ in
           }
         ];
       };
+
+      # mSBC over the Intel 8087:0033 adapter corrupts SCO packets and
+      # leaves the headset stuck after a call; CVSD is narrowband but stable.
+      "51-bt-no-msbc" = {
+        "monitor.bluez.properties" = {
+          "bluez5.enable-msbc" = false;
+        };
+      };
     };
   };
 

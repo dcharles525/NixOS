@@ -246,7 +246,7 @@ in
       hl.window_rule({
         name    = "mind-translucent",
         match   = { class = "^chrome-127\\.0\\.0\\.1__-Default$" },
-        opacity = "0.95 0.95",
+        opacity = "1 1",
       })
     '';
   };

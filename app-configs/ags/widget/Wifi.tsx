@@ -1,9 +1,9 @@
 import { App, Astal, Gdk, Gtk } from "astal/gtk4"
 import { Variable, execAsync, exec, bind } from "astal"
 
-// WiFi popover backed by iwctl. iwd's DBus API would be cleaner but this
-// keeps the code surface tight — we shell out for scan/list/connect and
-// parse iwctl's fixed-width table output (stripping ANSI first).
+// WiFi popover. Scan and list parse iwctl's fixed-width table output
+// (stripping ANSI first); connect, disconnect and forget go through nmcli
+// so NetworkManager is the only one asking iwd to connect.
 
 const IFACE = "wlan0"
 
@@ -109,20 +109,56 @@ async function listNetworks(): Promise<Network[]> {
   return nets
 }
 
+// Connect, disconnect and forget go through NetworkManager, not iwctl.
+// NetworkManager answers an iwctl connect by sending its own Network.Connect,
+// and on a WPA3 (SAE) network the two overlapping logins break each other.
+// Scan and list stay on iwctl because they only read.
 async function connect(ssid: string, passphrase?: string) {
-  const args = passphrase
-    ? ["iwctl", "--passphrase", passphrase, "station", IFACE, "connect", ssid]
-    : ["iwctl", "station", IFACE, "connect", ssid]
-  try { await execAsync(args) } catch (e) { console.error("connect failed:", e) }
+  const args = ["nmcli", "dev", "wifi", "connect", ssid, "ifname", IFACE]
+  if (passphrase) args.push("password", passphrase)
+  try {
+    await execAsync(args)
+  } catch (e) {
+    console.error("connect failed:", e)
+  }
   await refresh()
 }
 
 async function disconnect() {
-  try { await execAsync(["iwctl", "station", IFACE, "disconnect"]) } catch {}
+  try { await execAsync(["nmcli", "dev", "disconnect", IFACE]) } catch {}
   await refresh()
 }
 
+// Profile names can differ from the SSID ("KrumNet-6G 1"), so match on
+// the SSID. The iwd copy goes too, or iwd keeps autoconnecting to it.
 async function forget(ssid: string) {
+  try {
+    const rows = await execAsync([
+      "nmcli",
+      "-t",
+      "-f",
+      "UUID,TYPE",
+      "con",
+      "show",
+    ])
+    for (const row of rows.split("\n")) {
+      const [uuid, type] = row.split(":")
+      if (type !== "802-11-wireless") continue
+      const s = await execAsync([
+        "nmcli",
+        "-g",
+        "802-11-wireless.ssid",
+        "con",
+        "show",
+        uuid,
+      ])
+      if (s.trim() === ssid) {
+        await execAsync(["nmcli", "con", "delete", "uuid", uuid])
+      }
+    }
+  } catch (e) {
+    console.error("forget failed:", e)
+  }
   try { await execAsync(["iwctl", "known-networks", ssid, "forget"]) } catch {}
   await refresh()
 }

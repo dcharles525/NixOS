@@ -157,7 +157,7 @@ in
             format-full = "{icon} {capacity}%";
             format-charging =  " {capacity}%";
             format-plugged = " {capacity}%";
-            format-alt = "{time} {icon}";
+            on-click = "ags request 'toggle battery'";
             format-icons = ["" "" "" "" ""];
         };
         "clock" = {

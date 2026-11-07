@@ -6,6 +6,7 @@ import Media from "./widget/Media"
 import Bluetooth from "./widget/Bluetooth"
 import Wifi from "./widget/Wifi"
 import System from "./widget/System"
+import Battery from "./widget/Battery"
 
 // One instance of each popover per monitor, named "<base>-<monitor-name>"
 // (e.g. "media-DP-1"). Toggling from the bar routes to the popover on the
@@ -56,6 +57,7 @@ function syncMonitors() {
       Bluetooth(m),
       Wifi(m),
       System(m),
+      Battery(m),
     ] as Gtk.Window[])
   }
   for (const [conn, wins] of perMonitor) {
