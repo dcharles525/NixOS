@@ -6,10 +6,13 @@
   # unmanaged ~/.claude/settings.local.json, so this file staying read-only is
   # fine. The statusLine command feeds ~/.cache/claude-usage.json, which the
   # waybar custom/claude module reads (see scripts/claude-{statusline,usage}.sh).
-  # hooks: copied from llm-skills/guardrails/adapters/claude/hooks.settings.json. Every
-  # event runs llm-skills/guardrails/hooks/dispatch.py via the ~/.claude/llm-skills link
-  # that llm-skills/interfaces/tools/sync writes, so rule edits are live without a
-  # rebuild. Only adding an event needs one. LLM_SKILLS_HOOKS=off disables all.
+
+  # hooks: copied from
+  # llm-skills/guardrails/adapters/claude/hooks.settings.json. Every event
+  # runs llm-skills/guardrails/hooks/dispatch.py via the ~/.claude/llm-skills
+  # link that llm-skills/interfaces/tools/sync writes, so rule edits are live
+  # without a rebuild. Only adding an event or moving the dispatcher needs
+  # one. LLM_SKILLS_HOOKS=off disables all.
   home.file.".claude/settings.json".text = ''
     {
       "env": {

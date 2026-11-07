@@ -28,6 +28,9 @@ in
   home.sessionVariables = {
     EDITOR = "vim";
     ELECTRON_OZONE_PLATFORM_HINT = "x11";
+    # uv's downloaded Pythons are built for a standard Linux layout; use
+    # the nixpkgs interpreters in home.packages instead.
+    UV_PYTHON_DOWNLOADS = "never";
   };
   home.stateVersion = "24.11";
   home.sessionPath = [
@@ -39,7 +42,13 @@ in
   # home-manager-path (which ships hyprland.portal) wins. Without gtk.portal
   # in the same profile there is no FileChooser portal, so native file
   # dialogs silently fail. Keep this alongside xdg.portal.extraPortals.
-  home.packages = [ pkgs.xdg-desktop-portal-gtk ];
+  home.packages = [
+    pkgs.xdg-desktop-portal-gtk
+    # Python projects (MSM backend pins 3.13 in .python-version). The
+    # default python3 is 3.14, so name the version uv should find.
+    pkgs.uv
+    pkgs.python313
+  ];
 
   home.file.".config/rofi/config.rasi".text = ''
     * {
