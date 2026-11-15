@@ -4,6 +4,7 @@
 
   environment.systemPackages = with pkgs; [
     zls
+    glow
     ((vim-full.override {  }).customize{
       name = "vim";
       # Install plugins for example for syntax highlighting of nix files
@@ -77,6 +78,16 @@
         let g:gitgutter_preview_win_floating = 1
         nnoremap <leader>hl :GitGutterLineHighlightsToggle<CR>
         nnoremap <leader>hq :GitGutterQuickFix \| copen<CR>
+
+        " Markdown preview: :Glow (or <leader>mp) renders the saved file
+        " with glow in a horizontal split; scroll it like any buffer, :q
+        " closes it. No -p: glow's pager fails inside vim's terminal.
+        " term_start takes an argument list, so no shell quoting is needed.
+        command! Glow call term_start(['glow', '-w',
+              \ string(winwidth(0) - 4), expand('%:p')],
+              \ {'term_finish': 'open',
+              \  'term_name': 'glow ' . expand('%:t')})
+        nnoremap <leader>mp :Glow<CR>
 
         let g:vim_ai_chat = {
           \  "options": {

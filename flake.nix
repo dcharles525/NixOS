@@ -8,6 +8,9 @@
     # libopenshot stopped building against abseil 20260817 (2026-10-09 bump).
     # Pinned to the last nixpkgs where it built; drop once nixpkgs fixes it.
     nixpkgs-openshot.url = "github:nixos/nixpkgs/34ab99075ac4f7e40cf037eef32cb1c360bb85e9";
+    # ktop kernel only: 7.2.9 corrupts BT SCO (calls) on the Intel 8087:0033
+    # adapter. Bumped alone so the rest of the system stays put.
+    nixpkgs-kernel.url = "github:nixos/nixpkgs/nixos-unstable";
     nix-flatpak.url = "github:gmodena/nix-flatpak";
     iwmenu.url = "github:e-tho/iwmenu";
     home-manager = {

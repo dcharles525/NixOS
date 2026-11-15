@@ -145,7 +145,9 @@ in
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.kernelParams = [ "systemd.unified_cgroup_hierarchy=1" ];
-  boot.kernelPackages = pkgs.linuxPackages_latest;
+  # From its own nixpkgs input; see nixpkgs-kernel in flake.nix.
+  boot.kernelPackages = inputs.nixpkgs-kernel.legacyPackages
+    .${pkgs.stdenv.hostPlatform.system}.linuxPackages_latest;
   # Disable PSR and display C-states to reduce TC1 link training flicker
   # on USB-C/Thunderbolt port. TC1 briefly removes wl_output on plug-in
   # which crashes hyprlock — these reduce the retraining trigger frequency.
@@ -325,14 +327,6 @@ in
             };
           }
         ];
-      };
-
-      # mSBC over the Intel 8087:0033 adapter corrupts SCO packets and
-      # leaves the headset stuck after a call; CVSD is narrowband but stable.
-      "51-bt-no-msbc" = {
-        "monitor.bluez.properties" = {
-          "bluez5.enable-msbc" = false;
-        };
       };
     };
   };
