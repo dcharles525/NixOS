@@ -40,6 +40,8 @@ in
   # GNOME turns gvfs on for you; Hyprland does not. hyprfm needs it for
   # trash:// and sftp/smb/mtp transfers.
   services.gvfs.enable = true;
+  # mount.ntfs, so udisks can mount NTFS drives from the hyprfm sidebar.
+  boot.supportedFilesystems = [ "ntfs" ];
   programs.vim.defaultEditor = true;
   system.stateVersion = "24.11";
   services.power-profiles-daemon.enable = true;

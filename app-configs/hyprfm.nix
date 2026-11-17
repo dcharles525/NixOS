@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ lib, pkgs, ... }:
 let
   # MGX palette, generated from llm-skills/interfaces/design/tokens.css.
   palettes = import ./mgx.nix;
@@ -62,6 +62,15 @@ let
     pinned);
 in
 {
+  # Optional tools hyprfm's startup check looks for. Its gvfs check only
+  # searches /usr paths, so it flags gvfs as missing on NixOS even though
+  # services.gvfs works; that warning is safe to dismiss.
+  home.packages = with pkgs; [
+    ffmpeg # video thumbnails, ffprobe metadata
+    exiftool # image metadata panel
+    rclone # cloud storage mounts
+  ];
+
   xdg.configFile."hyprfm/themes/mgx-dark.toml".text = theme palettes.dark;
   xdg.configFile."hyprfm/themes/mgx-light.toml".text = theme palettes.light;
 

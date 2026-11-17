@@ -360,10 +360,12 @@ in
   boot.kernel.sysctl."net.ipv4.ip_unprivileged_port_start" = 80;
   users.groups.adbusers = {};
   services.udisks2.enable = true;
-  # GNOME turns gvfs on for you; Hyprland does not. Without it nautilus has
-  # no trash:// backend ("trash locations are not supported"), and `gio`
-  # and network mounts are missing too.
+  # GNOME turns gvfs on for you; Hyprland does not. Without it the file
+  # manager has no trash:// backend ("trash locations are not supported"),
+  # and `gio` and network mounts are missing too.
   services.gvfs.enable = true;
+  # mount.ntfs, so udisks can mount NTFS drives from the hyprfm sidebar.
+  boot.supportedFilesystems = [ "ntfs" ];
   services.udev.extraRules = ''
     SUBSYSTEM=="usb", ATTR{idVendor}=="04e8", MODE="0660", GROUP="adbusers"
     SUBSYSTEM=="usb", ATTR{idVendor}=="18d1", MODE="0660", GROUP="adbusers"
@@ -522,7 +524,6 @@ in
     libnotify
     awww
     rofi
-    nautilus
     iwd
     slack
     playerctl
