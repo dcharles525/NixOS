@@ -2,6 +2,10 @@
 let
   # MGX palette, generated from llm-skills/interfaces/design/tokens.css.
   mgx = (import ./mgx.nix).dark;
+  wsNums = [ 1 2 3 4 5 6 7 8 9 ];
+  wsScript = "${config.home.homeDirectory}/NixOS/scripts/waybar-ws.sh";
+  wsIds = sel: builtins.concatStringsSep ",\n      "
+    (map (n: "#custom-ws${toString n}${sel}") wsNums);
 in
 {
   programs.waybar = {
@@ -17,7 +21,7 @@ in
         height = 43;
         spacing = 4;
         modules-left = [
-          "hyprland/workspaces"
+          "group/workspaces"
         ];
         modules-center = [
           "hyprland/window"
@@ -40,18 +44,24 @@ in
           "custom/poweroff"
         ];
 
-        "hyprland/workspaces" = {
-          disable-scroll = true;
-          all-outputs = true;
-          warp-on-scroll = false;
-          format = "{name}";
-          format-icons = {
-            urgent = "";
-            active = "";
-            default = "";
-          };
+        # Waybar 0.15.0's hyprland/workspaces clicks send the old
+        # "dispatch workspace N", which the Lua config rejects. Nine
+        # custom buttons in a group (no gaps, like the old module) run
+        # scripts/waybar-ws.sh instead. Drop once Waybar speaks Lua.
+        "group/workspaces" = {
+          orientation = "horizontal";
+          modules = map (n: "custom/ws${toString n}") wsNums;
         };
-        
+      } // builtins.listToAttrs (map (n: {
+        name = "custom/ws${toString n}";
+        value = {
+          exec = "${wsScript} ${toString n}";
+          return-type = "json";
+          format = "{}";
+          tooltip = false;
+          on-click = "${wsScript} ${toString n} go";
+        };
+      }) wsNums) // {
         "mpris" = {
           # Browser media (YouTube, SoundCloud, Spotify web) all speak MPRIS
           # via the browser's dbus integration. Firefox needs
@@ -350,7 +360,7 @@ in
         color: #${mgx.inkFaint};
       }
 
-      #workspaces button {
+      ${wsIds ""} {
         background: transparent;
         font-family:
           "Chivo Mono",
@@ -359,25 +369,19 @@ in
         font-weight: 500;
         font-size: 11pt;
         color: #${mgx.inkDim};
-        border: none;
         border-radius: 999px;
         padding: 0 7px;
         min-width: 20px;
       }
 
-      #workspaces button.active {
+      ${wsIds ".active"} {
         background: #${mgx.ink};
         color: #${mgx.bg};
       }
 
-      #workspaces button:hover {
-        background: transparent;
+      ${wsIds ":hover"} {
         color: #${mgx.ink};
         box-shadow: inset 0 0 0 1px #${mgx.ink};
-      }
-
-      #workspaces button.urgent {
-        color: #${mgx.alert};
       }
 
     '';

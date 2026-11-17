@@ -29,8 +29,7 @@ in
     #   - pseudo            → hl.dsp.window.pseudo()
     #   - exit              → hl.dsp.exit()
     #   - exec              → hl.dsp.exec_cmd("...")
-    #   - moveactive X Y    → no direct dispatcher exposed in hl.dsp yet;
-    #                         fallback via hyprctl subprocess (slight latency).
+    #   - moveactive X Y    → hl.dsp.window.move({ x, y, relative = true })
     #   - workspace pin     → hl.workspace_rule({ workspace, monitor, default? })
     #   - exec-once         → hl.on("hyprland.start", function() hl.exec_cmd(...) end)
     extraConfig = ''
@@ -62,7 +61,11 @@ in
 
       -- PROGRAMS
       local terminal    = "ghostty"
-      local fileManager = "dolphin"
+      local fileManager = "${
+        if builtins.elem specialArgs.host [ "desktop" "ktop" ]
+        then "hyprfm"
+        else "nautilus"
+      }"
       local menu        = "wofi --show drun"
 
       -- AUTOSTART
@@ -196,11 +199,11 @@ in
         hl.bind(mainMod .. " + SHIFT + " .. key,     hl.dsp.window.move({ workspace = tostring(i) }))
       end
 
-      -- Move active window by pixels — hyprctl fallback (no direct dispatcher yet)
-      hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("hyprctl dispatch moveactive 30 0"))
-      hl.bind(mainMod .. " + SHIFT + H", hl.dsp.exec_cmd("hyprctl dispatch moveactive -30 0"))
-      hl.bind(mainMod .. " + SHIFT + K", hl.dsp.exec_cmd("hyprctl dispatch moveactive 0 -30"))
-      hl.bind(mainMod .. " + SHIFT + J", hl.dsp.exec_cmd("hyprctl dispatch moveactive 0 30"))
+      -- Move active window by pixels
+      hl.bind(mainMod .. " + SHIFT + L", hl.dsp.window.move({ x = 30, y = 0, relative = true }))
+      hl.bind(mainMod .. " + SHIFT + H", hl.dsp.window.move({ x = -30, y = 0, relative = true }))
+      hl.bind(mainMod .. " + SHIFT + K", hl.dsp.window.move({ x = 0, y = -30, relative = true }))
+      hl.bind(mainMod .. " + SHIFT + J", hl.dsp.window.move({ x = 0, y = 30, relative = true }))
 
       -- Rofi + special workspace
       hl.bind(mainMod .. " + S",         hl.dsp.exec_cmd("rofi -show drun -show-icons"))

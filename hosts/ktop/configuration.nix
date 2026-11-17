@@ -509,6 +509,7 @@ in
     rofi-bluetooth
     catppuccin-cursors.mochaMauve
     inputs.iwmenu.packages.${pkgs.stdenv.hostPlatform.system}.default
+    inputs.hyprfm.packages.${pkgs.stdenv.hostPlatform.system}.default
     brightnessctl
     pulseaudio
     iw

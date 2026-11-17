@@ -37,6 +37,9 @@ in
     ADW_DISABLE_PORTAL = "1";
   };
   services.udisks2.enable = true;
+  # GNOME turns gvfs on for you; Hyprland does not. hyprfm needs it for
+  # trash:// and sftp/smb/mtp transfers.
+  services.gvfs.enable = true;
   programs.vim.defaultEditor = true;
   system.stateVersion = "24.11";
   services.power-profiles-daemon.enable = true;
@@ -408,6 +411,7 @@ in
     rofi-bluetooth
     catppuccin-cursors.mochaMauve
     inputs.iwmenu.packages.${pkgs.stdenv.hostPlatform.system}.default
+    inputs.hyprfm.packages.${pkgs.stdenv.hostPlatform.system}.default
 
     # Media
     circumflex

@@ -9,7 +9,7 @@
       # triggering a full output disconnect/reconnect that crashes a freshly-started hyprlock.
       # systemctl start is idempotent; Restart=on-failure in the hyprlock service handles respawn.
       before_sleep_cmd = "systemctl --user start hyprlock";
-      after_sleep_cmd = "sleep 2; hyprctl dispatch dpms on";
+      after_sleep_cmd = "sleep 2; hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
     };
     listener = [
       {
@@ -33,8 +33,8 @@
         # Skip dpms off if hyprlock is already running — dpms off while locked causes
         # topology changes that crash the locker or leave displays unrecoverable on NVIDIA.
         # (see: hyprwm/hyprlock#953 comment by @eliasnema)
-        on-timeout = "pgrep -x hyprlock || hyprctl dispatch dpms off";
-        on-resume = "hyprctl dispatch dpms on && brightnessctl -r";
+        on-timeout = "pgrep -x hyprlock || hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'";
+        on-resume = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })' && brightnessctl -r";
       }
       {
         timeout = 2700;

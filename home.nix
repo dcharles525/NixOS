@@ -12,6 +12,7 @@ in
     ./app-configs/hypr/hyprlock.nix
     ./app-configs/waybar.nix
     ./app-configs/ghostty.nix
+    ./app-configs/hyprfm.nix
     ./app-configs/swaync.nix
     ./app-configs/ags.nix
     ./app-configs/claude.nix

@@ -13,6 +13,8 @@
     nixpkgs-kernel.url = "github:nixos/nixpkgs/nixos-unstable";
     nix-flatpak.url = "github:gmodena/nix-flatpak";
     iwmenu.url = "github:e-tho/iwmenu";
+    # Not following nixpkgs: it builds with zig_0_17, so it keeps its own pin.
+    hyprfm.url = "github:soyeb-jim285/hyprfm";
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
