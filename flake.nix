@@ -47,6 +47,7 @@
         modules = [
           ./hosts/desktop/configuration.nix
           ./modules/disk-health.nix
+          ./modules/llama-server.nix
           inputs.home-manager.nixosModules.default
           inputs.nix-flatpak.nixosModules.nix-flatpak
           latestPackagesOverlay

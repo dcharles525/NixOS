@@ -21,6 +21,14 @@ in
         monitor = "DP-1";
         path = "${background}";
       }
+      {
+        monitor = "desc:Samsung Electric Company LS27D80xE HCNY800319";
+        path = "${background}";
+      }
+      {
+        monitor = "desc:Samsung Electric Company LS27D80xE HCNY800328";
+        path = "${background}";
+      }
     ];
   };
 }

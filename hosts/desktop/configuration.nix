@@ -68,8 +68,10 @@ in
   # ENV{DEVTYPE}=="usb_device" targets the parent USB device node (which owns
   # power/wakeup) instead of its interfaces (which don't and silently no-op).
   #
-  # PCI-level wakeup disabled for RTL8168 Ethernet (04:00.0) and RTL8821CE
-  # Wi-Fi (03:00.0) and their PCIe root ports (00:1c.2, 00:1c.0). Realtek NICs
+  # PCI-level wakeup disabled for RTL8168 Ethernet and RTL8821CE Wi-Fi
+  # (matched by PCI id, since bus numbers shift when a card changes slot)
+  # and their PCIe root ports (00:1c.2, 00:1c.0). WoL is also turned off
+  # on the Ethernet NIC by MAC, replacing a service bound to enp4s0. Realtek NICs
   # default to WOL/WoWLAN enabled by firmware; the constant broadcast/mDNS
   # traffic in any real network wakes s2idle within ~3 seconds. Disabling PCI
   # wakeup on both the device and its root port ensures a PME cannot propagate.
@@ -77,8 +79,12 @@ in
     ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", DRIVERS=="usbhid", ATTR{power/wakeup}="enabled"
     ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c548", ATTR{power/wakeup}="disabled"
     ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTRS{idVendor}=="13d3", ATTRS{idProduct}=="3533", ATTR{power/control}="on"
-    ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:04:00.0", ATTR{power/wakeup}="disabled"
-    ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:03:00.0", ATTR{power/wakeup}="disabled"
+    ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10ec", \
+      ATTR{device}=="0x8168", ATTR{power/wakeup}="disabled"
+    ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10ec", \
+      ATTR{device}=="0xc821", ATTR{power/wakeup}="disabled"
+    ACTION=="add", SUBSYSTEM=="net", ATTR{address}=="74:56:3c:1a:2b:09", \
+      RUN+="${pkgs.ethtool}/bin/ethtool -s $name wol d"
     ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:00:1c.2", ATTR{power/wakeup}="disabled"
     ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:00:1c.0", ATTR{power/wakeup}="disabled"
     ACTION=="add", SUBSYSTEM=="hwmon", ATTR{name}=="it8*", \
@@ -263,18 +269,6 @@ in
   # never uses the plain suspend paths (hibernate-only).
   systemd.services = {
     systemd-hibernate.environment.SYSTEMD_SLEEP_FREEZE_USER_SESSIONS = "false";
-    disable-wol-enp4s0 = {
-      description = "Disable Wake-on-LAN on enp4s0";
-      wantedBy = [ "multi-user.target" ];
-      after = [ "network-pre.target" ];
-      bindsTo = [ "sys-subsystem-net-devices-enp4s0.device" ];
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = "${pkgs.ethtool}/bin/ethtool -s enp4s0 wol d";
-        RemainAfterExit = true;
-      };
-    };
-
     # /proc/acpi/wakeup is toggle-based: writing the device name flips its
     # state. AWAC (RTC alarm) and XHCI (USB controller) are BIOS-armed to
     # wake from S4 and cause hibernate to auto-resume on this box.

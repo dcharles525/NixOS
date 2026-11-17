@@ -308,8 +308,35 @@ in
       "edit" = "allow";
       "skill" = "allow";
     };
-    model = "ollama/llama3.1-16k:latest";
+    model = "llamacpp/qwen3-coder-64k";
     provider = {
+      # llama-server router on desktop (modules/llama-server.nix). Model ids
+      # are the preset names; switching between them reloads the model.
+      llamacpp = {
+        npm = "@ai-sdk/openai-compatible";
+        name = "llama.cpp (local)";
+        options = {
+          baseURL = "http://localhost:8080/v1/";
+        };
+        models = {
+          "qwen3-coder-64k" = {
+            name = "Qwen3 Coder 30B-A3B (64k ctx)";
+            "tool_call" = true;
+            "limit" = { "context" = 65536; "output" = 16384; };
+          };
+          "qwen3-coder-128k" = {
+            name = "Qwen3 Coder 30B-A3B (128k ctx, slower)";
+            "tool_call" = true;
+            "limit" = { "context" = 131072; "output" = 32768; };
+          };
+          "qwen3-8b-16k" = {
+            name = "Qwen3 8B (16k ctx, fast)";
+            "reasoning" = true;
+            "tool_call" = true;
+            "limit" = { "context" = 16384; "output" = 8192; };
+          };
+        };
+      };
       ollama = {
         npm = "@ai-sdk/openai-compatible";
         name = "Ollama (local)";
