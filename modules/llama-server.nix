@@ -10,11 +10,18 @@ let
   qwen3_8b =
     "${blobs}/sha256-"
     + "a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f";
+  # Downloaded straight from Hugging Face (ggml-org/gpt-oss-120b-GGUF),
+  # since ollama never had it. 117B total, 5B active: the experts live
+  # in system RAM and --fit keeps attention on the GPU.
+  gptOss120b = "/models/gpt-oss-120b-MXFP4.gguf";
 
   # Router mode loads one preset at a time and swaps on request, like
   # ollama. No n-gpu-layers or n-cpu-moe: --fit picks them per context
-  # size. A 256 MiB margin instead of the 1 GiB default keeps the 8B
-  # fully on the GPU at 16k. Numbers from the 2026-11-16 bench (x16 link):
+  # size, leaving the default 1 GiB for the desktop: at 256 MiB the Mind
+  # window (Chromium on Wayland) flickered whenever a model was loaded.
+  # A model sleeps after 5 idle minutes, as it did under ollama, instead
+  # of holding about 6.5 GB of VRAM until the next request.
+  # Numbers from the 2026-11-16 bench (x16 link), at the 256 MiB margin:
   #   qwen3-coder-64k   ~1100 tok/s prompt, ~29 tok/s generation
   #   qwen3-coder-128k  ~1000 tok/s prompt, ~21 tok/s generation
   #   qwen3-8b-16k      ~2500 tok/s prompt, ~73 tok/s generation
@@ -24,10 +31,21 @@ let
     cache-type-k = q8_0
     cache-type-v = q8_0
     flash-attn = on
-    fit-target = 256
+    fit-target = 1024
+    sleep-idle-seconds = 300
   '';
   coder = ''
     model = ${qwen3Coder30b}
+    ubatch-size = 2048
+    batch-size = 2048
+    threads = 16
+  '' + common;
+  # Bench 2026-11-17, all experts in RAM (moving 4 layers of them to
+  # the GPU needs 8 GB and fails). Generation at 28k tokens deep:
+  #   gpt-oss-120b-64k   ~400 tok/s prompt, ~11 tok/s (18 when shallow)
+  #   gpt-oss-120b-128k  ~390 tok/s prompt, ~8 tok/s
+  gptOss = ''
+    model = ${gptOss120b}
     ubatch-size = 2048
     batch-size = 2048
     threads = 16
@@ -41,6 +59,12 @@ let
     [qwen3-coder-128k]
     ctx-size = 131072
     ${coder}
+    [gpt-oss-120b-64k]
+    ctx-size = 65536
+    ${gptOss}
+    [gpt-oss-120b-128k]
+    ctx-size = 131072
+    ${gptOss}
     [qwen3-8b-16k]
     model = ${qwen3_8b}
     ctx-size = 16384
@@ -59,6 +83,7 @@ in
     ports = [ "127.0.0.1:8080:8080" ];
     volumes = [
       "ollama:/root/.ollama:ro"
+      "/home/d/models:/models:ro"
       "${presets}:/cfg/presets.ini:ro"
     ];
     extraOptions = [ "--device=nvidia.com/gpu=all" ];
