@@ -12,7 +12,9 @@ let
     mantle = "#${mgx.bg}"
     crust = "#${mgx.bg}"
     surface = "#${mgx.bgRaised}"
-    overlay = "#${mgx.line}"
+    # Breadcrumb text for every segment but the last, so it has to read
+    # as text, not as a border.
+    overlay = "#${mgx.inkDim}"
     text = "#${mgx.ink}"
     subtext = "#${mgx.inkDim}"
     muted = "#${mgx.inkFaint}"
@@ -42,6 +44,8 @@ let
     radius_small = "0";
     radius_medium = "0";
     radius_large = "0";
+    # 1.0 is the most transparent, 0.0 opaque (Theme.qml containerColor).
+    transparency_level = "0.9";
   };
 
   seed = ''
@@ -55,6 +59,7 @@ let
     radius_small = 0
     radius_medium = 0
     radius_large = 0
+    transparency_level = ${pinned.transparency_level}
   '';
 
   sedArgs = lib.concatStringsSep " " (lib.mapAttrsToList

@@ -5,6 +5,19 @@ let
     patches = (old.patches or [ ]) ++ [ ../../app-configs/hypr/hyprland-tc1.patch ];
   });
 
+  # Quill's Toggle paints its knob textPrimary, the same MGX ink as the
+  # checked track, so the knob vanishes when on. Paint it the background
+  # color while checked. The grep fails the build if upstream moves it.
+  hyprfm-pkg = inputs.hyprfm.packages.${pkgs.stdenv.hostPlatform.system}
+    .default.overrideAttrs (old: {
+      postPatch = old.postPatch + ''
+        f=src/qml/Quill/components/Toggle.qml
+        knob='(root.checked ? Theme.background : Theme.textPrimary)'
+        sed -i "/parent.width - width - 2/{n;s/Theme.textPrimary/$knob/}" $f
+        grep -q 'root.checked ? Theme.background' $f
+      '';
+    });
+
   # lazydocker reads the docker context store but ships no ssh:// connection
   # helper, so it tries to speak HTTP at sshd and times out. Forward the remote
   # socket instead and point DOCKER_HOST at the local end.
@@ -511,7 +524,7 @@ in
     rofi-bluetooth
     catppuccin-cursors.mochaMauve
     inputs.iwmenu.packages.${pkgs.stdenv.hostPlatform.system}.default
-    inputs.hyprfm.packages.${pkgs.stdenv.hostPlatform.system}.default
+    hyprfm-pkg
     brightnessctl
     pulseaudio
     iw

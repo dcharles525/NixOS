@@ -1,5 +1,18 @@
 { config, pkgs, lib, inputs, ... }:
 let
+  # Quill's Toggle paints its knob textPrimary, the same MGX ink as the
+  # checked track, so the knob vanishes when on. Paint it the background
+  # color while checked. The grep fails the build if upstream moves it.
+  hyprfm-pkg = inputs.hyprfm.packages.${pkgs.stdenv.hostPlatform.system}
+    .default.overrideAttrs (old: {
+      postPatch = old.postPatch + ''
+        f=src/qml/Quill/components/Toggle.qml
+        knob='(root.checked ? Theme.background : Theme.textPrimary)'
+        sed -i "/parent.width - width - 2/{n;s/Theme.textPrimary/$knob/}" $f
+        grep -q 'root.checked ? Theme.background' $f
+      '';
+    });
+
   # hwmon pwm files are root-only. Hand the duty and mode files to wheel so
   # the AGS System popover can drive the fans without a root helper.
   fanPwmPerms = pkgs.writeShellScript "fan-pwm-perms" ''
@@ -407,7 +420,7 @@ in
     rofi-bluetooth
     catppuccin-cursors.mochaMauve
     inputs.iwmenu.packages.${pkgs.stdenv.hostPlatform.system}.default
-    inputs.hyprfm.packages.${pkgs.stdenv.hostPlatform.system}.default
+    hyprfm-pkg
 
     # Media
     circumflex
