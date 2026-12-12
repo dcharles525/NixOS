@@ -20,6 +20,7 @@
       },
       "model": "opus[1m]",
       "effortLevel": "high",
+      "outputStyle": "jarvis-bob",
       "tui": "default",
       "statusLine": {
         "type": "command",
