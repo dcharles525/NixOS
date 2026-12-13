@@ -149,6 +149,7 @@ export default function Battery(monitor: Gdk.Monitor) {
   return (
     <window
       name={name}
+      namespace="ags-popover"
       cssClasses={["popover"]}
       gdkmonitor={monitor}
       application={App}

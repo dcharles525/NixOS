@@ -2,6 +2,7 @@
 let
   # MGX palette, generated from llm-skills/interfaces/design/tokens.css.
   mgx = (import ./mgx.nix).dark;
+  atm = (import ./mgx.nix).atmosphere;
   wsNums = [ 1 2 3 4 5 6 7 8 9 ];
   wsScript = "${config.home.homeDirectory}/NixOS/scripts/waybar-ws.sh";
   wsIds = sel: builtins.concatStringsSep ",\n      "
@@ -246,7 +247,7 @@ in
       .modules-left,
       .modules-center,
       .modules-right {
-        background: alpha(#${mgx.bg}, 0.86);
+        background: alpha(#${mgx.bg}, ${toString atm.veil});
         border: 1px solid #${mgx.lineStrong};
         margin: 5px 5px;
         border-radius: 999px;

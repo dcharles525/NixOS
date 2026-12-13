@@ -66,6 +66,7 @@ export default function Bluetooth(monitor: Gdk.Monitor) {
   return (
     <window
       name={`bluetooth-${monitor.connector}`}
+      namespace="ags-popover"
       cssClasses={["popover"]}
       gdkmonitor={monitor}
       application={App}

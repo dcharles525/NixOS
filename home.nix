@@ -1,8 +1,13 @@
-{ config, pkgs, ... }:
+{ config, pkgs, lib, ... }:
 
 let
   # MGX palette, generated from llm-skills/interfaces/design/tokens.css.
   mgx = (import ./app-configs/mgx.nix).dark;
+  atm = (import ./app-configs/mgx.nix).atmosphere;
+  # Rofi takes #RRGGBBAA, so the veil opacity becomes a hex byte.
+  alphaHex = a: lib.fixedWidthString 2 "0"
+    (lib.toHexString (builtins.floor (a * 255)));
+  tint = "#${mgx.ink}${alphaHex atm.tint}";
 in
 {
   imports = [
@@ -56,7 +61,7 @@ in
       highlight: bold italic;
       scrollbar: false;
 
-      background:                  #${mgx.bg}e6;
+      background:                  #${mgx.bgRaised}${alphaHex atm.veilFloat};
       background-color:            transparent;
       foreground:                  #${mgx.ink};
       border-color:                #${mgx.ink};
@@ -66,22 +71,22 @@ in
       normal-foreground:           @foreground;
       alternate-normal-background: transparent;
       alternate-normal-foreground: @foreground;
-      selected-normal-background:  #${mgx.ink};
-      selected-normal-foreground:  #${mgx.bg};
+      selected-normal-background:  ${tint};
+      selected-normal-foreground:  #${mgx.ink};
 
       active-background:           transparent;
       active-foreground:           #${mgx.cat2};
       alternate-active-background: @active-background;
       alternate-active-foreground: @active-foreground;
-      selected-active-background:  #${mgx.ink};
-      selected-active-foreground:  #${mgx.bg};
+      selected-active-background:  ${tint};
+      selected-active-foreground:  #${mgx.cat2};
 
       urgent-background:           transparent;
       urgent-foreground:           #${mgx.alert};
       alternate-urgent-background: @urgent-background;
       alternate-urgent-foreground: @urgent-foreground;
-      selected-urgent-background:  #${mgx.alert};
-      selected-urgent-foreground:  #${mgx.bg};
+      selected-urgent-background:  ${tint};
+      selected-urgent-foreground:  #${mgx.alert};
     }
 
     window {
@@ -119,7 +124,8 @@ in
     }
 
     element {
-      border:        0;
+      border:        1px;
+      border-color:  transparent;
       padding:       6px 8px;
       border-radius: 0;
     }
@@ -142,16 +148,19 @@ in
     element.selected.normal {
       background-color: @selected-normal-background;
       text-color:       @selected-normal-foreground;
+      border-color:     @selected-normal-foreground;
     }
 
     element.selected.urgent {
       background-color: @selected-urgent-background;
       text-color:       @selected-urgent-foreground;
+      border-color:     @selected-urgent-foreground;
     }
 
     element.selected.active {
       background-color: @selected-active-background;
       text-color:       @selected-active-foreground;
+      border-color:     @selected-active-foreground;
     }
 
     element.alternate.normal {

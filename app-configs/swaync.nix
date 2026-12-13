@@ -2,6 +2,7 @@
 let
   # MGX palette, generated from llm-skills/interfaces/design/tokens.css.
   mgx = (import ./mgx.nix).dark;
+  atm = (import ./mgx.nix).atmosphere;
 in
 {
   services.swaync = {
@@ -98,7 +99,7 @@ in
       }
 
       .control-center {
-        background: alpha(#${mgx.bg}, 0.92);
+        background: alpha(#${mgx.bgRaised}, ${toString atm.veilFloat});
         border: 1px solid #${mgx.ink};
         border-radius: 0;
         padding: 12px;
@@ -156,6 +157,21 @@ in
       }
       .widget-mpris-player {
         padding: 4px;
+      }
+      /* swaync 0.12 draws the player as album art under a 55% black
+         overlay with drop shadows: a slab on the veil. MGX wants a
+         tint row and no shadows, so drop the art wash and recolor. */
+      .widget-mpris {
+        --mpris-album-art-overlay: alpha(#${mgx.ink}, ${toString atm.tint});
+        --mpris-button-hover: #${mgx.ink};
+        --mpris-album-art-shadow: none;
+      }
+      .widget-mpris .widget-mpris-player {
+        box-shadow: none;
+        border-radius: 0;
+      }
+      .widget-mpris .widget-mpris-player .mpris-background {
+        opacity: 0;
       }
       .widget-mpris-title {
         font-weight: 600;
@@ -217,7 +233,7 @@ in
         margin: 6px 0;
       }
       .notification {
-        background: alpha(#${mgx.bg}, 0.9);
+        background: alpha(#${mgx.ink}, ${toString atm.tint});
         border: 1px solid #${mgx.line};
         border-radius: 0;
         margin: 0;
@@ -240,7 +256,7 @@ in
         border-radius: 999px;
       }
       .notification-default-action:hover, .notification-action:hover {
-        background: #${mgx.bgRaised};
+        background: alpha(#${mgx.ink}, ${toString atm.tint});
         color: #${mgx.ink};
       }
 
@@ -263,7 +279,7 @@ in
 
       /* Toast (floating) notifications outside the control center */
       .floating-notifications .notification {
-        background: alpha(#${mgx.bg}, 0.92);
+        background: alpha(#${mgx.bgRaised}, ${toString atm.veilFloat});
         border: 1px solid #${mgx.ink};
         border-radius: 0;
         margin: 6px 10px;

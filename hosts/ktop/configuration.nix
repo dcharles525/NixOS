@@ -273,6 +273,12 @@ in
     MaxUse = "2G";
   };
 
+  # baobab also claims inode/directory, so with no default set GTK apps
+  # could open folders in the disk usage analyzer instead of hyprfm.
+  xdg.mime.defaultApplications = {
+    "inode/directory" = "io.github.soyeb_jim285.HyprFM.desktop";
+  };
+
   xdg.portal = {
     enable = true;
     extraPortals = [

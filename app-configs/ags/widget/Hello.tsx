@@ -7,6 +7,7 @@ export default function Hello(monitor: Gdk.Monitor) {
   return (
     <window
       name={`hello-${monitor.connector}`}
+      namespace="ags-popover"
       cssClasses={["popover"]}
       gdkmonitor={monitor}
       application={App}

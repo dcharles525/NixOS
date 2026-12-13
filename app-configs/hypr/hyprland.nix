@@ -2,6 +2,7 @@
 let
   # MGX palette, generated from llm-skills/interfaces/design/tokens.css.
   mgx = (import ../mgx.nix).dark;
+  atm = (import ../mgx.nix).atmosphere;
 in
 {
   wayland.windowManager.hyprland = {
@@ -111,9 +112,10 @@ in
             render_power = 3,
             color        = "rgba(1a1a1aee)",
           },
+          -- MGX --mgx-veil-blur: the radius the veils blur at.
           blur = {
             enabled  = true,
-            size     = 3,
+            size     = ${toString atm.veilBlur},
             passes   = 1,
             vibrancy = 0.1696,
           },
@@ -250,6 +252,19 @@ in
         name  = "no-focus-empty-xwayland",
         match = { class = "^$", title = "^$", xwayland = true, fullscreen = false },
         no_focus = true,
+      })
+
+      -- MGX veils: bars, popovers, launchers and notifications are
+      -- translucent, so blur what is under them. ignore_alpha skips the
+      -- fully transparent margins around waybar's pills and AGS cards.
+      -- AGS windows set namespace="ags-popover" themselves; without it
+      -- gtk4-layer-shell names every one of them "gtk4-layer-shell".
+      hl.layer_rule({
+        name         = "mgx-veil-blur",
+        match        = { namespace = "^(waybar|rofi|swaync-control-center"
+          .. "|swaync-notification-window|ags-popover)$" },
+        blur         = true,
+        ignore_alpha = 0.3,
       })
 
       -- Mind's app window. Chromium ignores --class on Wayland, so match

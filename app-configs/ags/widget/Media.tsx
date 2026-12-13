@@ -118,6 +118,7 @@ export default function Media(monitor: Gdk.Monitor) {
   return (
     <window
       name={`media-${monitor.connector}`}
+      namespace="ags-popover"
       cssClasses={["popover"]}
       gdkmonitor={monitor}
       application={App}

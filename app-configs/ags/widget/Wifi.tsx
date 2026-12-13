@@ -219,6 +219,7 @@ export default function Wifi(monitor: Gdk.Monitor) {
   return (
     <window
       name={`wifi-${monitor.connector}`}
+      namespace="ags-popover"
       cssClasses={["popover"]}
       gdkmonitor={monitor}
       application={App}

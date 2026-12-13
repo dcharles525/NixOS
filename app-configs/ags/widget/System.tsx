@@ -520,6 +520,7 @@ export default function System(monitor: Gdk.Monitor) {
   return (
     <window
       name={`system-${monitor.connector}`}
+      namespace="ags-popover"
       cssClasses={["popover"]}
       gdkmonitor={monitor}
       application={App}
