@@ -38,7 +38,7 @@ in
           "cpu"
           "battery"
         ] ++ (if host != "desktop" then [ "custom/power-profile" ] else []) ++ [
-          "custom/claude"
+          "custom/mind"
           "clock"
         ] ++ (if host == "ktop" || host == "laptop" then [ "custom/mirror" ] else []) ++ [
           "custom/suspend"
@@ -205,10 +205,11 @@ in
           tooltip = true;
           tooltip-format = "Toggle HDMI mirror mode";
         };
-        "custom/claude" = {
-          exec = "${config.home.homeDirectory}/NixOS/scripts/claude-usage.sh";
+        # Long-running: the script polls Mind and prints on change.
+        "custom/mind" = {
+          exec = "${config.home.homeDirectory}/NixOS/scripts/mind-status.sh";
           return-type = "json";
-          interval = 30;
+          restart-interval = 5;
           format = "{}";
           tooltip = true;
         };
@@ -283,7 +284,7 @@ in
       #custom-poweroff,
       #custom-suspend,
       #custom-mirror,
-      #custom-claude,
+      #custom-mind,
       #mpris,
       #mpd {
         padding: 2px 10px;
@@ -323,15 +324,47 @@ in
       #custom-poweroff:hover,
       #custom-suspend:hover,
       #custom-mirror:hover,
-      #custom-claude:hover,
       #mpris:hover,
       #mpd:hover {
         background: #${mgx.ink};
         color: #${mgx.bg};
       }
 
-      #custom-claude.stale {
-        opacity: 0.45;
+      /* Mind: the m from Mind's icon, dim when idle, pulsing while a
+         turn runs, outlined in warn while a turn waits on a prompt. */
+      #custom-mind {
+        min-width: 20px;
+        background-image: url("file://${config.home.homeDirectory}/NixOS/app-configs/waybar/mind-m.png");
+        background-size: 20px 11px;
+        background-position: center;
+        background-repeat: no-repeat;
+      }
+      /* Not in the shared hover rule: its background shorthand clears
+         background-image in GTK. The hover ground is ink, which swallows
+         the m's muted hues, so hover swaps in a solid m in the bar's own
+         ground color. */
+      #custom-mind:hover {
+        background-color: #${mgx.ink};
+        background-image: url("file://${config.home.homeDirectory}/NixOS/app-configs/waybar/mind-m-hover.png");
+        opacity: 1;
+      }
+      @keyframes mind-pulse {
+        from { opacity: 1; }
+        to { opacity: 0.25; }
+      }
+      #custom-mind.idle:not(:hover) {
+        opacity: 0.5;
+      }
+      #custom-mind.working,
+      #custom-mind.asking {
+        animation-name: mind-pulse;
+        animation-duration: 0.9s;
+        animation-timing-function: ease-in-out;
+        animation-iteration-count: infinite;
+        animation-direction: alternate;
+      }
+      #custom-mind.asking {
+        border: 1px solid #${mgx.warn};
       }
 
       #mpris.playing {

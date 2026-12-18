@@ -23,6 +23,7 @@ let
       ${pkgs.coreutils}/bin/chmod g+w "$f"
     done
   '';
+
 in
 {
   #
@@ -59,7 +60,7 @@ in
   system.stateVersion = "24.11";
   services.power-profiles-daemon.enable = true;
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
-  # Enable nix-ld so unpatched binaries (e.g. rs2client from Bolt) can resolve
+  # Enable nix-ld so unpatched binaries (e.g. rs2client) can resolve
   # shared libraries via NIX_LD_LIBRARY_PATH at runtime.
   programs.nix-ld = {
     enable = true;
@@ -71,6 +72,46 @@ in
       vulkan-loader     # Vulkan ICD loader — needed when rs2client uses MESA_LOADER_DRIVER_OVERRIDE=zink
       stdenv.cc.cc.lib  # libstdc++.so.6
     ];
+  };
+
+  # Jagex Launcher for Linux (beta AppImage). Lives unmanaged at
+  # ~/Applications/jagex/jagex-launcher.AppImage because it self-updates in
+  # place and the "latest" download URL has no stable hash to pin.
+  # Fetch: https://rs-launcher-updates.runescape.com/production/linux/x64/latest/jagex-launcher-beta-linux-x86_64.AppImage
+  # The launcher writes its own .desktop entry and rshub:// login handler
+  # on every start, executing the AppImage bare; binfmt below is what
+  # makes that work, so no wrapper or desktop item is needed here.
+  # dieWithParent off: the launcher runs the RS3 AppImage through this same
+  # binfmt sandbox, and bwrap's default --die-with-parent killed the game
+  # whenever the launcher window was closed.
+  programs.appimage = {
+    enable = true;
+    binfmt = true;
+    package = pkgs.appimage-run.override {
+      buildFHSEnv = args: pkgs.buildFHSEnv (args // {
+        dieWithParent = false;
+        # Zink inside the sandbox itself: the launcher drops the env it
+        # was started with, so without this rs2client fell back to
+        # llvmpipe (CPU). VK_DRIVER_FILES pins the NVIDIA ICD so Zink
+        # cannot pick lavapipe, which is also CPU. The other three are
+        # Bolt's proven set; with only the first two, Zink deadlocked on
+        # the loading screen under XWayland.
+        profile = (args.profile or "") + ''
+          export MESA_LOADER_DRIVER_OVERRIDE=zink GALLIUM_DRIVER=zink
+          export ZINK_DEBUG=flushsync LIBGL_KOPPER_DRI2=1
+          export __GLX_VENDOR_LIBRARY_NAME=mesa
+          # Zink's default descriptor-buffer mode on NVIDIA hung the game
+          # with Xid 32 (corrupted push buffer); lazy is the classic path.
+          export ZINK_DESCRIPTORS=lazy
+          icd=/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json
+          export VK_DRIVER_FILES=$icd
+          # rs2client's stderr is a socket to the launcher. Once the
+          # launcher quits, Zink's next warning raised SIGPIPE and killed
+          # the game with no core dump. Ignored dispositions survive exec.
+          trap "" PIPE
+        '';
+      });
+    };
   };
 
   powerManagement.enable = true;
@@ -461,11 +502,15 @@ in
       location = "https://flathub.org/repo/flathub.flatpakrepo";
     }];
     packages = [
+      # RS3 daily driver. The Jagex Linux launcher beta (programs.appimage
+      # above) crashed in rs2client's own code about once a session.
       "com.adamcake.Bolt"
       # Flathub build, not nixpkgs: the proprietary network plugin it
       # downloads expects an FHS runtime, and nixpkgs builds it from source
       # (unfree, never cached). X11-only sandbox, so it runs under XWayland.
       "com.bambulab.BambuStudio"
+      # NVIDIA GL for Flatpak apps; the version must match the running
+      # driver exactly.
       "org.freedesktop.Platform.GL.nvidia-595-104-02"
       "org.freedesktop.Platform.GL32.nvidia-595-104-02"
     ];
@@ -476,8 +521,9 @@ in
         # EGL+Wayland path. VK_DRIVER_FILES is the critical var — it points Vulkan
         # to the correct NVIDIA ICD so Zink uses the GPU rather than llvmpipe.
         # The GL extension version (nvidia-595-104-02) must exactly match the running
-        # driver or Vulkan gets VK_ERROR_DEVICE_LOST. rs_launch_command in
-        # ~/.config/bolt-launcher/launcher.json sets the Zink env vars.
+        # driver or Vulkan gets VK_ERROR_DEVICE_LOST. The Zink env vars come
+        # from Bolt's settings > RS3 > Launch command, stored in
+        # ~/.var/app/com.adamcake.Bolt/config/bolt-launcher/launcher.json.
         Environment.variables = "__EGL_VENDOR_LIBRARY_DIRS=/usr/lib/x86_64-linux-gnu/GL/glvnd/egl_vendor.d;LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu/GL/nvidia-595-104-02/lib;VK_DRIVER_FILES=/usr/lib/x86_64-linux-gnu/GL/vulkan/icd.d/nvidia_icd.json";
       };
     };

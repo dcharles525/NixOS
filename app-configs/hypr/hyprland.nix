@@ -254,6 +254,13 @@ in
         no_focus = true,
       })
 
+      -- The Jagex Launcher (Electron, native Wayland) asks to float.
+      hl.window_rule({
+        name  = "jagex-launcher-tile",
+        match = { class = "^jagex-launcher$" },
+        tile  = true,
+      })
+
       -- MGX veils: bars, popovers, launchers and notifications are
       -- translucent, so blur what is under them. ignore_alpha skips the
       -- fully transparent margins around waybar's pills and AGS cards.

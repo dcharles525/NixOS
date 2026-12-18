@@ -1,11 +1,10 @@
 { config, ... }:
 {
   # Global Claude Code user settings. Managed here so every host gets the
-  # statusline usage-monitor wiring (and model/effort defaults) on first
-  # rebuild. Dynamic, per-machine state (permission grants) still lives in the
-  # unmanaged ~/.claude/settings.local.json, so this file staying read-only is
-  # fine. The statusLine command feeds ~/.cache/claude-usage.json, which the
-  # waybar custom/claude module reads (see scripts/claude-{statusline,usage}.sh).
+  # statusline wiring (and model/effort defaults) on first rebuild. Dynamic,
+  # per-machine state (permission grants) still lives in the unmanaged
+  # ~/.claude/settings.local.json, so this file staying read-only is fine.
+  # Plan usage is tracked by Mind, not the statusline (scripts/claude-statusline.sh).
 
   # hooks: copied from
   # llm-skills/guardrails/adapters/claude/hooks.settings.json. Every event
